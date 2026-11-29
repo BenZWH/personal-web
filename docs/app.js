@@ -41,14 +41,16 @@ function validate(value) {
   return value;
 }
 function header() {
-  return `<header class="site-header wrap"><a class="brand" href="${basePath}" data-home><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">${escape(data.profile.name || 'Personal Web')}</span><small>AN OPEN COLLECTION</small></a><nav class="nav" aria-label="主导航"><a href="${basePath}#career" data-section="career">经历</a><a href="${basePath}#work" data-section="work">作品</a><a href="${basePath}#about" data-section="about">关于</a><a href="${basePath}#contact" data-section="contact">联系</a></nav></header>`;
+  const path=routePath();
+  const active=path==='/work'||path.startsWith('/projects/')?'work':path==='/experience'?'experience':'about';
+  return `<header class="site-header wrap"><a class="brand" href="${basePath}" data-home><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">${escape(data.profile.name || 'Personal Web')}</span><small>WORK, LEARNING & IDEAS</small></a><nav class="nav" aria-label="主导航">${[['about','','About'],['work','work/','作品'],['experience','experience/','经历']].map(([key,route,label])=>`<a href="${basePath}${route}" data-nav ${active===key?'aria-current="page"':''}>${label}</a>`).join('')}</nav></header>`;
 }
 function footer() {
-  return `<footer class="site-footer wrap"><span>PERSONAL WEB · ${hosted ? '线上示例版' : '本地预览'}</span><button class="motion-toggle text-link" aria-pressed="${reduceMotion}" data-motion>减少动态效果${reduceMotion ? ' · 已开启' : ''}</button></footer>`;
+  return `<footer class="site-footer wrap"><span>BEN ZHONG · PERSONAL WEBSITE</span><a class="text-link" href="${basePath}#contact" data-nav>联系</a><button class="motion-toggle text-link" aria-pressed="${reduceMotion}" data-motion>减少动态效果${reduceMotion ? ' · 已开启' : ''}</button></footer>`;
 }
 function careerSection() {
   if (!data.career.length) return '';
-  return `<section class="career" id="career" aria-labelledby="career-heading"><div class="career-intro"><div><p class="eyebrow">CAREER</p><h2 id="career-heading">在真实问题里，<br>把想法落地。</h2></div><p>从量化研究到 AI 风险策略，<br>用数据理解问题，用系统改进体验。</p></div><div class="career-list">${data.career.map(c=>`<article class="career-item" id="experience-${escape(c.id)}"><div class="career-brand"><img src="${basePath}assets/${c.id === 'ant-group' ? 'ant-group' : 'sinolink'}.png" alt="${escape(c.company)} Logo" width="${c.id==='ant-group'?256:420}" height="${c.id==='ant-group'?80:122}" loading="lazy"><span>${escape(c.english)}</span></div><div class="career-body"><div class="career-top"><div><h3>${escape(c.company)}</h3><p class="career-role">${escape(c.role)}</p><p class="career-team">${escape(c.team)}</p></div><p class="career-date">${escape(c.period)}<span>${escape(c.location)}</span></p></div><p class="career-summary">${escape(c.summary)}</p><ul class="career-tags" aria-label="${escape(c.company)}工作方向">${c.tags.map(t=>`<li>${escape(t)}</li>`).join('')}</ul></div></article>`).join('')}</div></section>`;
+  return `<section class="career" id="career" aria-labelledby="career-heading"><div class="experience-section-heading"><div><p class="eyebrow">CAREER</p><h2 id="career-heading">职业经历</h2></div><p>从量化研究到 AI 风险策略。</p></div><div class="career-list">${data.career.map(c=>`<article class="career-item" id="experience-${escape(c.id)}"><div class="career-brand"><img src="${basePath}assets/${c.id === 'ant-group' ? 'ant-group' : 'sinolink'}.png" alt="${escape(c.company)} Logo" width="${c.id==='ant-group'?256:420}" height="${c.id==='ant-group'?80:122}" loading="lazy"><span>${escape(c.english)}</span></div><div class="career-body"><div class="career-top"><div><h3>${escape(c.company)}</h3><p class="career-role">${escape(c.role)}</p><p class="career-team">${escape(c.team)}</p></div><p class="career-date">${escape(c.period)}<span>${escape(c.location)}</span></p></div><p class="career-summary">${escape(c.summary)}</p><ul class="career-tags" aria-label="${escape(c.company)}工作方向">${c.tags.map(t=>`<li>${escape(t)}</li>`).join('')}</ul></div></article>`).join('')}</div></section>`;
 }
 function art(p, detail = false) {
   const contents = {
@@ -61,34 +63,52 @@ function art(p, detail = false) {
 function card(p) {
   return `<a class="project-card" id="card-${escape(p.id)}" href="${basePath}projects/${escape(p.id)}/" data-project="${escape(p.id)}">${art(p)}<div class="card-meta"><div><h3>${escape(p.title)}</h3><p>${escape(p.subtitle)}</p></div><div class="card-action"><span>${escape(p.category)} ${p.isExample ? '<span class="badge">示例</span>' : ''}</span><span class="view">查看项目</span>${visited.has(p.id) ? '<span class="visited">已浏览</span>' : ''}</div></div></a>`;
 }
+function pageHeading(eyebrow,title,description) {
+  return `<div class="page-heading"><p class="eyebrow">${eyebrow}</p><div><h1 class="page-title">${title}</h1><p>${description}</p></div></div>`;
+}
 function home() {
-  currentFilter = history.state?.context?.filter || categories[slugs.indexOf(new URL(location.href).searchParams.get('type') || '')] || '全部';
-  const p = data.profile;
-  const filtered = data.projects.filter(p => currentFilter === '全部' || p.category === currentFilter);
-  document.title = `${p.name || 'Personal Web'} · 作品与思考`;
-  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><section class="hero"><div><p class="eyebrow">A PERSONAL SPACE FOR WORK & IDEAS</p><h1>${escape(p.headline || '想法，\n有了形状。')}</h1></div><div class="hero-aside"><p>${escape(p.role || '一些探索，一些尝试。')}<br>${p.name ? escape(p.name) + '的作品与思考，在这里慢慢展开。' : '一个关于作品与思考的个人空间，等待填入真实的你。'}</p><p class="small-note">${data.projects.some(p => p.isExample) ? '当前作品含交互示例，不代表真实项目经历。' : '作品集 · 持续整理中'}</p><a class="round-link" href="#work">开始浏览</a></div></section>${careerSection()}<section id="work" aria-labelledby="work-heading"><div class="section-top"><h2 id="work-heading">作品选集 <span>SELECTED WORK</span></h2><div class="filters" role="group" aria-label="按作品类型筛选">${categories.map(c => `<button class="filter" data-filter="${c}" aria-pressed="${c === currentFilter}">${c}</button>`).join('')}</div></div><p class="return-notice" role="status">${history.state?.returned ? '已回到刚才的位置，继续浏览。' : ''}</p><div class="projects" id="project-list">${filtered.length ? filtered.map(card).join('') : '<p class="empty">这个分类还没有作品。</p>'}</div></section><section class="about" id="about" aria-labelledby="about-heading"><h2 id="about-heading">关于 / ABOUT</h2><div class="about-copy"><h3>${escape(p.bio || '留一点空间，\n给真实的自己。').replace(/\n/g,'<br>')}</h3>${!p.bio ? '<p>个人陈述正在整理。职业经历已在 Career 中单独呈现，这里留给更完整的个人表达。</p>' : ''}<div class="profile-meta"><span>${p.name ? escape(p.name) : '姓名 · 待补充'}</span><span>${p.role ? escape(p.role) : '身份与履历 · 待补充'}</span></div></div></section><section class="contact" id="contact" aria-labelledby="contact-heading"><div><div class="contact-label">LET’S TALK</div><h2 id="contact-heading">下一段对话，从这里开始。</h2><p>${p.email ? '关于作品、想法，或一次新的交流。' : '联系方式等待补充。准备好后，这里会成为真实的联系入口。'}</p></div>${p.email ? `<a class="contact-placeholder text-link" href="mailto:${escape(p.email)}">${escape(p.email)}</a>` : '<span class="contact-placeholder">邮箱 · 待填写</span>'}</section></main>${footer()}`;
+  const p=data.profile;
+  document.title=`About · ${p.name || 'Personal Web'}`;
+  app.innerHTML=`${header()}<main id="main" class="wrap page-enter"><section class="hero home-hero" aria-labelledby="home-title"><div><p class="eyebrow">ABOUT · ${escape(p.name || 'PERSONAL WEB')}</p><h1 id="home-title">${escape(p.headline)}</h1></div><div class="hero-aside"><p>${escape(p.role)}</p><p class="home-intro">${escape(p.about || '')}</p><div class="home-actions"><a class="round-link" href="${basePath}work/" data-nav>浏览作品</a><a class="round-link" href="${basePath}experience/" data-nav>了解经历</a></div></div></section><section class="about personal-statement" id="about" aria-labelledby="about-heading"><div><p class="eyebrow">PERSONAL STATEMENT</p><h2 id="about-heading">关于我的思考</h2></div><div class="about-copy">${p.bio ? `<p class="statement-body">${escape(p.bio).replace(/\n/g,'<br>')}</p>`:'<h3>保持好奇，<br>在实践里继续学习。</h3><p>从金融工程到 AI，我希望把学习、研究与真实问题连接起来。完整的个人陈述正在整理。</p>'}</div></section><section class="contact" id="contact" aria-labelledby="contact-heading"><div><div class="contact-label">CONTACT</div><h2 id="contact-heading">下一段对话，从这里开始。</h2><p>${p.email?'关于研究、作品，或一次新的交流。':'可以在 GitHub 找到我的公开项目与更新。'}</p></div><div class="contact-links">${p.email?`<a class="text-link" href="mailto:${escape(p.email)}">${escape(p.email)}</a>`:''}<a class="text-link" href="https://github.com/BenZWH" target="_blank" rel="noopener noreferrer">GitHub · BenZWH<span class="sr-only">（新标签页）</span></a></div></section></main>${footer()}`;
+}
+function work() {
+  currentFilter=history.state?.context?.filter || categories[slugs.indexOf(new URL(location.href).searchParams.get('type') || '')] || '全部';
+  const filtered=data.projects.filter(p=>currentFilter==='全部'||p.category===currentFilter);
+  document.title=`作品 · ${data.profile.name || 'Personal Web'}`;
+  app.innerHTML=`${header()}<main id="main" class="wrap page-enter">${pageHeading('SELECTED WORK','想法的不同形状。','界面探索、视觉实验，以及其中的问题与取舍。')}<section id="work" aria-labelledby="work-heading"><div class="section-top"><h2 id="work-heading">作品选集 <span>SELECTED WORK</span></h2><div class="filters" role="group" aria-label="按作品类型筛选">${categories.map(c=>`<button class="filter" data-filter="${c}" aria-pressed="${c===currentFilter}">${c}</button>`).join('')}</div></div><p class="work-note">${data.projects.some(p=>p.isExample)?'以下作品包含结构与交互示例，不代表真实项目经历。':'作品与探索，持续整理中。'}</p><p class="return-notice" role="status">${history.state?.returned?'已回到刚才的位置，继续浏览。':''}</p><div class="projects" id="project-list">${filtered.length?filtered.map(card).join(''):'<p class="empty">这个分类还没有作品。</p>'}</div></section></main>${footer()}`;
+}
+function academicsSection() {
+  const a=data.academics;if(!a)return '';
+  const e=a.education,r=a.research;
+  return `<section id="academics" class="academics" aria-labelledby="academics-heading"><div class="experience-section-heading"><div><p class="eyebrow">ACADEMICS</p><h2 id="academics-heading">教育与研究</h2></div><p>从课堂里的方法，走向开放的问题。</p></div><article class="academic-row education-row"><div class="academic-label">EDUCATION<span>教育背景</span></div><div><div class="career-top"><div><h3>${escape(e.school)}</h3><p class="academic-english">${escape(e.english)}</p><p class="career-role">${escape(e.degree)}</p><p class="career-team">${escape(e.minor)}</p></div><p class="career-date">${escape(e.period)}<span>${escape(e.location)}</span></p></div><p class="career-summary">${escape(e.summary)}</p></div></article><article class="academic-row research-row"><div class="academic-label">RESEARCH<span>研究经历</span></div><div><div class="career-top"><div><h3>${escape(r.title)}</h3><p class="career-role">${escape(r.subtitle)}</p><p class="career-team">${escape(r.role)}</p></div><p class="career-date">${escape(r.period)}<span>${escape(r.venue)}</span></p></div><p class="career-summary">${escape(r.summary)}</p><div class="academic-links"><a class="text-link" href="${escape(r.paperUrl)}" target="_blank" rel="noopener noreferrer">阅读论文<span class="sr-only">（新标签页）</span></a><a class="text-link" href="${escape(r.projectUrl)}" target="_blank" rel="noopener noreferrer">项目主页<span class="sr-only">（新标签页）</span></a></div></div></article><div class="research-interests"><p class="eyebrow">RESEARCH INTERESTS</p><div>${a.interests.map(t=>`<span>${escape(t)}</span>`).join('')}</div></div></section>`;
+}
+function experience() {
+  document.title=`经历 · ${data.profile.name || 'Personal Web'}`;
+  app.innerHTML=`${header()}<main id="main" class="wrap page-enter">${pageHeading('EXPERIENCE','在学习与实践之间。','职业经历与学术探索，两条互相连接的路径。')}<nav class="experience-index" aria-label="经历页内导航"><a href="#career">Career <span>职业经历</span></a><a href="#academics">Academics <span>教育与研究</span></a></nav>${careerSection()}${academicsSection()}</main>${footer()}`;
 }
 function detail(id) {
   const p = data.projects.find(p => p.id === id);
-  if (!p) { app.innerHTML = `${header()}<main id="main" class="wrap empty"><h1>这件作品还不在这里。</h1><p>地址可能已变更，可以回到选集继续浏览。</p><a class="round-link" href="${basePath}#work" data-return>浏览作品选集</a></main>${footer()}`; return; }
+  if (!p) { app.innerHTML = `${header()}<main id="main" class="wrap empty"><h1>这件作品还不在这里。</h1><p>地址可能已变更，可以回到选集继续浏览。</p><a class="round-link" href="${basePath}work/#work" data-return>浏览作品选集</a></main>${footer()}`; return; }
   visited.add(p.id);
   try { sessionStorage.setItem('personal-web-visited', JSON.stringify([...visited])); } catch {}
   const next = data.projects[(data.projects.indexOf(p) + 1) % data.projects.length];
   document.title = `${p.title} · ${data.profile.name || 'Personal Web'}`;
-  const context = history.state?.fromHome;
-  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><div class="detail-bar"><a href="${basePath}#work" data-return>${context ? '返回作品 · 保留浏览位置' : '浏览全部作品'}</a><span>${escape(p.category)}${p.isExample ? ' / 示例项目' : ''}</span></div><section class="detail-title"><div><p class="eyebrow">${escape(p.label)}</p><h1 tabindex="-1" id="project-title">${escape(p.title)}</h1><p class="subtitle">${escape(p.subtitle)}</p></div><aside>${p.isExample ? '此页为结构与交互示例，不是个人真实项目。内容与图形均可替换。' : '项目说明与设计思考。图形为示意，可在后续替换为项目素材。'}</aside></section>${art(p,true)}<div class="detail-content"><section class="detail-row"><h2>项目概览 / CONTEXT</h2><p>${escape(p.intro)}</p></section><section class="detail-row"><h2>从一个问题开始</h2><p class="question">${escape(p.question)}</p></section><section class="detail-row"><h2>选择与取舍 / DECISION</h2><p>${escape(p.decision)}</p></section><section class="detail-row"><h2>继续生长 / REFLECTION</h2><p>${escape(p.reflection)}</p></section></div><div class="detail-end"><div><small>${context ? '回到来时的筛选与位置' : '从作品概览继续探索'}</small><a href="${basePath}#work" data-return>${context ? '返回作品选集' : '浏览全部作品'}</a></div>${data.projects.length > 1 ? `<div><small>继续阅读${next.isExample ? ' · 示例' : ''}</small><a href="${basePath}projects/${escape(next.id)}/" data-next>${escape(next.title)}</a></div>` : ''}</div></main>${footer()}`;
+  const context = history.state?.fromWork;
+  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><div class="detail-bar"><a href="${basePath}work/#work" data-return>${context ? '返回作品 · 保留浏览位置' : '浏览全部作品'}</a><span>${escape(p.category)}${p.isExample ? ' / 示例项目' : ''}</span></div><section class="detail-title"><div><p class="eyebrow">${escape(p.label)}</p><h1 tabindex="-1" id="project-title">${escape(p.title)}</h1><p class="subtitle">${escape(p.subtitle)}</p></div><aside>${p.isExample ? '此页为结构与交互示例，不是个人真实项目。内容与图形均可替换。' : '项目说明与设计思考。图形为示意，可在后续替换为项目素材。'}</aside></section>${art(p,true)}<div class="detail-content"><section class="detail-row"><h2>项目概览 / CONTEXT</h2><p>${escape(p.intro)}</p></section><section class="detail-row"><h2>从一个问题开始</h2><p class="question">${escape(p.question)}</p></section><section class="detail-row"><h2>选择与取舍 / DECISION</h2><p>${escape(p.decision)}</p></section><section class="detail-row"><h2>继续生长 / REFLECTION</h2><p>${escape(p.reflection)}</p></section></div><div class="detail-end"><div><small>${context ? '回到来时的筛选与位置' : '从作品概览继续探索'}</small><a href="${basePath}work/#work" data-return>${context ? '返回作品选集' : '浏览全部作品'}</a></div>${data.projects.length > 1 ? `<div><small>继续阅读${next.isExample ? ' · 示例' : ''}</small><a href="${basePath}projects/${escape(next.id)}/" data-next>${escape(next.title)}</a></div>` : ''}</div></main>${footer()}`;
 }
 function capture() {
-  if (routePath() !== '/') return;
+  if (routePath() !== '/work') return;
   const context={filter:currentFilter,scroll:window.scrollY,focus:document.activeElement?.id || ''};
   history.replaceState({...history.state,context},'',location.href);
   return context;
 }
 function render({restore=false,focus=false}={}) {
   if (routePath().startsWith('/projects/')) detail(decodeURIComponent(routePath().split('/')[2]));
+  else if (routePath() === '/work') work();
+  else if (routePath() === '/experience') experience();
   else home();
   {
-    if (restore && routePath() === '/' && history.state?.context) {
+    if (restore && routePath() === '/work' && history.state?.context) {
       const ctx=history.state.context;
       document.getElementById(ctx.focus)?.focus({preventScroll:true});
       window.scrollTo({top:ctx.scroll,behavior:'instant'});
@@ -104,8 +124,8 @@ function navigate(url,opts={}) {
   render({focus:true});
 }
 function returnHome() {
-  if (history.state?.fromHome) { history.back(); }
-  else navigate('/#work');
+  if (history.state?.fromWork) { history.back(); }
+  else navigate('/work/#work');
 }
 app.addEventListener('click', e => {
   const motion=e.target.closest('[data-motion]');
@@ -133,19 +153,23 @@ app.addEventListener('click', e => {
   if(link.hasAttribute('data-project')){
     e.preventDefault(); const ctx=capture(); ctx.focus=link.id;
     history.replaceState({context:ctx,returned:true},'',location.href);
-    navigate(link.getAttribute('href'),{state:{fromHome:true,context:ctx}});
+    navigate(link.getAttribute('href'),{state:{fromWork:true,context:ctx}});
   } else if(link.hasAttribute('data-return')) {e.preventDefault();returnHome();}
   else if(link.hasAttribute('data-next')){e.preventDefault();navigate(link.getAttribute('href'),{replace:true,state:history.state || {}});}
-  else if(link.hasAttribute('data-home')){e.preventDefault();if(history.state?.fromHome)returnHome();else navigate('/');}
-  else if(link.hasAttribute('data-nav')){e.preventDefault();navigate(link.getAttribute('href'));}
+  else if(link.hasAttribute('data-home')){e.preventDefault();navigate('/');}
+  else if(link.hasAttribute('data-nav')){e.preventDefault();if(link.getAttribute('href')===basePath+'work/' && history.state?.fromWork)returnHome();else navigate(link.getAttribute('href'));}
   else if(link.dataset.section && routePath()!=='/'){e.preventDefault();navigate(link.getAttribute('href'));}
 });
 window.addEventListener('popstate',()=>render({restore:true,focus:true}));
 window.addEventListener('pagehide',capture);
 async function init(){
   if (routePath() === '/edit') history.replaceState({},'',basePath);
+  if (routePath() === '/' && ['#work','#career','#academics'].includes(location.hash)) {
+    const route=location.hash==='#work'?'work/':'experience/';
+    history.replaceState({},'',basePath+route+location.search+location.hash);
+  }
   try{
-    const response=await fetch(basePath + 'content.json'); if(!response.ok)throw new Error('无法读取内容文件');
+    const response=await fetch(basePath + 'content.json' + (document.querySelector('meta[name="personal-web-content-version"]')?.content ? '?v='+document.querySelector('meta[name="personal-web-content-version"]').content : '')); if(!response.ok)throw new Error('无法读取内容文件');
     fileData=validate(await response.json());data=fileData;
     render({restore:true});
   }catch(e){app.innerHTML=`<main id="main" class="wrap empty"><h1>内容还没有准备好。</h1><p>${escape(e.message)}。请检查 content.json，再刷新页面。</p></main>`;}

@@ -4,7 +4,9 @@
     "role": "金融工程 · AI 产品与风险策略",
     "bio": "",
     "email": "",
-    "headline": "想法，\n有了形状。"
+    "headline": "想法，\n有了形状。",
+    "about": "我是 Ben Zhong，香港中文大学（深圳）金融工程本科生，辅修人工智能。我的实践横跨量化研究与 AI 风险策略，关注数据分析、模型可靠性，以及 AI 在真实问题中的应用。",
+    "github": "https://github.com/BenZWH"
   },
   "projects": [
     {
@@ -89,5 +91,31 @@
         "参与策略开发、算法研究及市场深度报告工作，将 Python 与数据分析用于具体研究任务。"
       ]
     }
-  ]
+  ],
+  "academics": {
+    "education": {
+      "school": "香港中文大学（深圳）",
+      "english": "THE CHINESE UNIVERSITY OF HONG KONG, SHENZHEN",
+      "degree": "金融工程 · 本科",
+      "minor": "辅修人工智能",
+      "period": "2023.09 — 至今",
+      "location": "深圳",
+      "summary": "以金融工程为基础，结合人工智能训练，学习统计、机器学习、强化学习与优化方法。"
+    },
+    "research": {
+      "title": "BIRD-INTERACT",
+      "subtitle": "交互式 Text-to-SQL 评测",
+      "role": "共同作者 · Co-author",
+      "period": "2025.06 — 2026.01",
+      "venue": "ICLR 2026 · Oral",
+      "summary": "参与交互式数据库评测研究，围绕提示词迭代、PostgreSQL 环境与自动化执行评测开展工作。",
+      "projectUrl": "https://bird-interact.github.io/",
+      "paperUrl": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/496b549556509bbb9770bf9d335c5800-Abstract-Conference.html"
+    },
+    "interests": [
+      "Reliable Reasoning",
+      "LLM Tool Use",
+      "AI Agents"
+    ]
+  }
 }
