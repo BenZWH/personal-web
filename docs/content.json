@@ -1,0 +1,50 @@
+{
+  "profile": {
+    "name": "",
+    "role": "",
+    "bio": "",
+    "email": "",
+    "headline": "想法，\n有了形状。"
+  },
+  "projects": [
+    {
+      "id": "margin",
+      "title": "留白之间",
+      "subtitle": "让阅读，回到内容本身。",
+      "category": "界面探索",
+      "label": "READING EXPERIENCE",
+      "visual": "reading",
+      "isExample": true,
+      "intro": "这是一个用于体验网站结构的阅读界面示例。试着让目录、阅读与返回之间少一点打断，多一点连贯。",
+      "question": "读到一半想换一篇文章，怎样才能不丢掉刚才的位置？",
+      "decision": "将目录保留为始终可找回的入口。进入正文后收起次要信息，返回时恢复文章和滚动位置，让每次深入都有来路。",
+      "reflection": "这个示例呈现的是设计思路，不代表已完成的真实委托。未来可以在这里补充你的研究过程、方案变化和实际结果。"
+    },
+    {
+      "id": "waypoint",
+      "title": "途中",
+      "subtitle": "给不赶时间的散步，一个坐标。",
+      "category": "界面探索",
+      "label": "A WALKING INTERFACE",
+      "visual": "map",
+      "isExample": true,
+      "intro": "一个散步记录界面的概念示例。以路线和片刻为主角，探索如何记录沿途的小事。",
+      "question": "记录一次散步，需要多复杂的界面？",
+      "decision": "把路线作为画布，片刻作为轻量注记。先看到整段行程，再选择一个点阅读，关闭后继续沿着路线浏览。",
+      "reflection": "这里的路径为抽象图形，不是实际地理位置。你可以用自己的真实项目替换它，补充过程、截图与结果。"
+    },
+    {
+      "id": "afterimage",
+      "title": "形状的余响",
+      "subtitle": "让一个视觉规则，长出不同的表达。",
+      "category": "视觉实验",
+      "label": "FORM & REPETITION",
+      "visual": "poster",
+      "isExample": true,
+      "intro": "一个关于重复、比例与节奏的平面实验示例。用有限的元素，建立一套可以延伸的视觉语言。",
+      "question": "当元素足够少，变化从哪里发生？",
+      "decision": "固定形状，改变间距与裁切。让同一个规则在不同尺度下产生差别，给文字留出稳定的阅读空间。",
+      "reflection": "图形由本网页生成，仅用来示范作品呈现方式。这里可以换成你的真实视觉探索，并说明选择依据。"
+    }
+  ]
+}
