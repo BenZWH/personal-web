@@ -18,12 +18,22 @@ let reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 try { reduceMotion ||= localStorage.getItem('personal-web-reduce-motion') === 'true'; } catch {}
 document.documentElement.classList.toggle('reduce-motion', reduceMotion);
 let currentFilter = '全部';
+let careerOpen = new Set(safeRead('personal-web-career-open') || ['ant-group']);
 let visited = new Set(safeRead('personal-web-visited') || []);
 history.scrollRestoration = 'manual';
 function validate(value) {
   if (!value || !value.profile || !Array.isArray(value.projects)) throw new Error('内容需要 profile 和 projects。');
   for (const k of ['name','role','bio','email','headline']) if (typeof value.profile[k] !== 'string') throw new Error(`个人资料的 ${k} 需要是文字。`);
   if (value.profile.email && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value.profile.email)) throw new Error('请填写有效邮箱，或将邮箱留空。');
+  value.career ??= structuredClone(fileData?.career || []);
+  if (!Array.isArray(value.career)) throw new Error('Career 需要是经历列表。');
+  const careerIds = new Set();
+  value.career.forEach(c => {
+    if (!/^[a-z0-9-]+$/.test(c.id) || careerIds.has(c.id)) throw new Error('经历 id 需要唯一。');
+    careerIds.add(c.id);
+    for (const key of ['company','english','role','team','period','location','summary']) if (typeof c[key] !== 'string') throw new Error('经历字段需要是文字。');
+    if (!Array.isArray(c.highlights) || c.highlights.some(h=>typeof h!=='string') || !Array.isArray(c.tags) || c.tags.some(t=>typeof t!=='string')) throw new Error('工作内容和标签需要是文字列表。');
+  });
   const ids = new Set();
   value.projects.forEach(p => {
     if (!p.id || !/^[a-z0-9-]+$/.test(p.id) || ids.has(p.id)) throw new Error('项目 id 必须唯一，使用小写英文、数字或短横线。');
@@ -34,11 +44,21 @@ function validate(value) {
   return value;
 }
 function header() {
-  return `<header class="site-header wrap"><a class="brand" href="${basePath}" data-home><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">${escape(data.profile.name || 'Personal Web')}</span><small>AN OPEN COLLECTION</small></a><nav class="nav" aria-label="主导航"><a href="${basePath}#work" data-section="work">作品</a><a href="${basePath}#about" data-section="about">关于</a><a href="${basePath}#contact" data-section="contact">联系</a></nav></header>${hasDraft ? `<aside class="draft-note wrap" role="status"><span>你正在查看此浏览器的试填版本${hosted ? '，其他访客看到的公开内容没有改变。' : '，内容文件尚未改变。'}</span><button data-file-version>恢复${hosted ? '公开' : '文件'}版本</button></aside>` : ''}`;
+  return `<header class="site-header wrap"><a class="brand" href="${basePath}" data-home><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">${escape(data.profile.name || 'Personal Web')}</span><small>AN OPEN COLLECTION</small></a><nav class="nav" aria-label="主导航"><a href="${basePath}#career" data-section="career">经历</a><a href="${basePath}#work" data-section="work">作品</a><a href="${basePath}#about" data-section="about">关于</a><a href="${basePath}#contact" data-section="contact">联系</a></nav></header>${hasDraft ? `<aside class="draft-note wrap" role="status"><span>你正在查看此浏览器的试填版本${hosted ? '，其他访客看到的公开内容没有改变。' : '，内容文件尚未改变。'}</span><button data-file-version>恢复${hosted ? '公开' : '文件'}版本</button></aside>` : ''}`;
 }
 function footer() {
   return `<footer class="site-footer wrap"><span>PERSONAL WEB · ${hosted ? '线上示例版' : '本地预览'}</span><button class="motion-toggle text-link" aria-pressed="${reduceMotion}" data-motion>减少动态效果${reduceMotion ? ' · 已开启' : ''}</button><a class="text-link" href="${basePath}edit" data-nav>${hosted ? '试填资料 / Preview' : '填写资料 / Edit content'}</a></footer>`;
 }
+function careerSection() {
+  if (!data.career.length) return '';
+  return `<section class="career" id="career" aria-labelledby="career-heading"><div class="career-intro"><div><p class="eyebrow">CAREER</p><h2 id="career-heading">在真实问题里，<br>把想法落地。</h2></div><p>从量化研究到 AI 风险策略，<br>用数据理解问题，用系统改进体验。</p></div><div class="career-list">${data.career.map(c=>`<article class="career-item" id="experience-${escape(c.id)}"><div class="career-brand"><img src="${basePath}assets/${c.id === 'ant-group' ? 'ant-group' : 'sinolink'}.png" alt="${escape(c.company)} Logo" width="${c.id==='ant-group'?256:420}" height="${c.id==='ant-group'?80:122}" loading="lazy"><span>${escape(c.english)}</span></div><div class="career-body"><div class="career-top"><div><h3>${escape(c.company)}</h3><p class="career-role">${escape(c.role)}</p><p class="career-team">${escape(c.team)}</p></div><p class="career-date">${escape(c.period)}<span>${escape(c.location)}</span></p></div><p class="career-summary">${escape(c.summary)}</p><ul class="career-tags" aria-label="${escape(c.company)}工作方向">${c.tags.map(t=>`<li>${escape(t)}</li>`).join('')}</ul><details data-career="${escape(c.id)}" ${careerOpen.has(c.id)?'open':''}><summary><span class="when-closed">展开工作内容</span><span class="when-open">收起工作内容</span><span class="sr-only"> · ${escape(c.company)}</span><i aria-hidden="true"></i></summary><ul class="career-highlights">${c.highlights.map(h=>`<li>${escape(h)}</li>`).join('')}</ul></details></div></article>`).join('')}</div></section>`;
+}
+app.addEventListener('toggle', e => {
+  const el=e.target;
+  if (!el.matches?.('details[data-career]')) return;
+  if(el.open) careerOpen.add(el.dataset.career); else careerOpen.delete(el.dataset.career);
+  try { sessionStorage.setItem('personal-web-career-open',JSON.stringify([...careerOpen])); } catch {}
+},true);
 function art(p, detail = false) {
   const contents = {
     reading:`<div class="reading-line"></div><div class="composition reading-object"><span class="tiny">A SPACE TO READ</span><span class="book-title">留白<br>之间</span><span class="book-foot">Less, but closer.</span></div>`,
@@ -55,7 +75,7 @@ function home() {
   const p = data.profile;
   const filtered = data.projects.filter(p => currentFilter === '全部' || p.category === currentFilter);
   document.title = `${p.name || 'Personal Web'} · 作品与思考`;
-  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><section class="hero"><div><p class="eyebrow">A PERSONAL SPACE FOR WORK & IDEAS</p><h1>${escape(p.headline || '想法，\n有了形状。')}</h1></div><div class="hero-aside"><p>${escape(p.role || '一些探索，一些尝试。')}<br>${p.name ? escape(p.name) + '的作品与思考，在这里慢慢展开。' : '一个关于作品与思考的个人空间，等待填入真实的你。'}</p><p class="small-note">${data.projects.some(p => p.isExample) ? '当前作品含交互示例，不代表真实项目经历。' : '作品集 · 持续整理中'}</p><a class="round-link" href="#work">开始浏览</a></div></section><section id="work" aria-labelledby="work-heading"><div class="section-top"><h2 id="work-heading">作品选集 <span>SELECTED WORK</span></h2><div class="filters" role="group" aria-label="按作品类型筛选">${categories.map(c => `<button class="filter" data-filter="${c}" aria-pressed="${c === currentFilter}">${c}</button>`).join('')}</div></div><p class="return-notice" role="status">${history.state?.returned ? '已回到刚才的位置，继续浏览。' : ''}</p><div class="projects" id="project-list">${filtered.length ? filtered.map(card).join('') : '<p class="empty">这个分类还没有作品。</p>'}</div></section><section class="about" id="about" aria-labelledby="about-heading"><h2 id="about-heading">关于 / ABOUT</h2><div class="about-copy"><h3>${escape(p.bio || '留一点空间，\n给真实的自己。').replace(/\n/g,'<br>')}</h3>${!p.bio ? '<p>个人介绍与履历等待完善。这里会留给你自己的表达：关心什么，如何工作，又正在探索什么。</p>' : ''}<div class="profile-meta"><span>${p.name ? escape(p.name) : '姓名 · 待补充'}</span><span>${p.role ? escape(p.role) : '身份与履历 · 待补充'}</span><a class="text-link" href="${basePath}edit" data-nav>${hosted ? '试填我的资料' : '补充我的资料'}</a></div></div></section><section class="contact" id="contact" aria-labelledby="contact-heading"><div><div class="contact-label">LET’S TALK</div><h2 id="contact-heading">下一段对话，从这里开始。</h2><p>${p.email ? '关于作品、想法，或一次新的交流。' : '联系方式等待补充。准备好后，这里会成为真实的联系入口。'}</p></div>${p.email ? `<a class="contact-placeholder text-link" href="mailto:${escape(p.email)}">${escape(p.email)}</a>` : '<span class="contact-placeholder">邮箱 · 待填写</span>'}</section></main>${footer()}`;
+  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><section class="hero"><div><p class="eyebrow">A PERSONAL SPACE FOR WORK & IDEAS</p><h1>${escape(p.headline || '想法，\n有了形状。')}</h1></div><div class="hero-aside"><p>${escape(p.role || '一些探索，一些尝试。')}<br>${p.name ? escape(p.name) + '的作品与思考，在这里慢慢展开。' : '一个关于作品与思考的个人空间，等待填入真实的你。'}</p><p class="small-note">${data.projects.some(p => p.isExample) ? '当前作品含交互示例，不代表真实项目经历。' : '作品集 · 持续整理中'}</p><a class="round-link" href="#work">开始浏览</a></div></section>${careerSection()}<section id="work" aria-labelledby="work-heading"><div class="section-top"><h2 id="work-heading">作品选集 <span>SELECTED WORK</span></h2><div class="filters" role="group" aria-label="按作品类型筛选">${categories.map(c => `<button class="filter" data-filter="${c}" aria-pressed="${c === currentFilter}">${c}</button>`).join('')}</div></div><p class="return-notice" role="status">${history.state?.returned ? '已回到刚才的位置，继续浏览。' : ''}</p><div class="projects" id="project-list">${filtered.length ? filtered.map(card).join('') : '<p class="empty">这个分类还没有作品。</p>'}</div></section><section class="about" id="about" aria-labelledby="about-heading"><h2 id="about-heading">关于 / ABOUT</h2><div class="about-copy"><h3>${escape(p.bio || '留一点空间，\n给真实的自己。').replace(/\n/g,'<br>')}</h3>${!p.bio ? '<p>个人陈述正在整理。职业经历已在 Career 中单独呈现，这里留给更完整的个人表达。</p>' : ''}<div class="profile-meta"><span>${p.name ? escape(p.name) : '姓名 · 待补充'}</span><span>${p.role ? escape(p.role) : '身份与履历 · 待补充'}</span><a class="text-link" href="${basePath}edit" data-nav>${hosted ? '试填我的资料' : '补充我的资料'}</a></div></div></section><section class="contact" id="contact" aria-labelledby="contact-heading"><div><div class="contact-label">LET’S TALK</div><h2 id="contact-heading">下一段对话，从这里开始。</h2><p>${p.email ? '关于作品、想法，或一次新的交流。' : '联系方式等待补充。准备好后，这里会成为真实的联系入口。'}</p></div>${p.email ? `<a class="contact-placeholder text-link" href="mailto:${escape(p.email)}">${escape(p.email)}</a>` : '<span class="contact-placeholder">邮箱 · 待填写</span>'}</section></main>${footer()}`;
 }
 function detail(id) {
   const p = data.projects.find(p => p.id === id);
@@ -69,7 +89,7 @@ function detail(id) {
 }
 function editor() {
   document.title = (hosted ? '资料试填' : '填写资料') + ' · Personal Web';
-  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><form class="editor" id="editor"><p class="eyebrow">MAKE IT YOURS</p><h1>从这里，填入真实的你。</h1><p class="editor-intro">${hosted ? '这里是资料试填工具。保存只影响你自己的浏览器，不会更新公开网站。要让所有访客看到更新，请导出内容文件，再通过当前对话更新并重新发布。此页不上传资料。' : '保存后只影响这个浏览器里的本地预览。导出内容文件并替换项目中的 content.json，才能让其他浏览器也看到更新。此页不上传资料。'}</p><div class="editor-grid">${field('name','姓名','留空时显示 Personal Web')}${field('role','身份 / 方向','例如你自己确认的专业方向')}${field('email','联系邮箱','留空时不生成联系链接','email')}</div>${field('headline','首页标题','用换行调整标题节奏','textarea')}${field('bio','个人介绍 / 履历摘要','写自己的表达，空白也可以','textarea')}<button class="solid-button" type="submit">${hosted ? '保存到此浏览器并预览' : '保存资料并预览'}</button><h2>作品内容</h2><p class="hint">三个项目是可替换的示例。填入自己的真实作品后，再取消对应的“示例项目”标记。图形仍为内置示意图。</p>${data.projects.map((p,i) => `<fieldset class="project-fields"><legend>${escape(p.title)}</legend><div class="editor-grid">${projectField(p,i,'title','项目名称')}${projectField(p,i,'subtitle','一句话说明')}</div><label>分类<select name="project-${i}-category">${categories.slice(1).map(c=>`<option ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>${['intro','question','decision','reflection'].map((k,j)=>projectField(p,i,k,['项目概览','核心问题','选择与取舍','反思与后续'][j],true)).join('')}<label class="checkbox"><input type="checkbox" name="project-${i}-isExample" ${p.isExample?'checked':''}>示例项目（不代表真实经历）</label></fieldset>`).join('')}<div class="editor-actions"><button class="solid-button" type="submit">${hosted ? '保存到此浏览器并预览' : '保存并预览'}</button><button class="outline-button" type="button" id="export-content">导出 content.json</button><button class="outline-button" type="button" id="file-content">${hosted ? '恢复公开版本' : '使用文件版本'}</button><a class="outline-button" href="${basePath}" data-home>返回首页</a></div><p class="editor-status" id="editor-status" role="status"></p><p class="hint">${hosted ? '这不是网站管理后台。资料不会上传，保存不会发布；请先导出想保留的内容，再恢复公开版本。' : '详细的作品增删与图形替换方式见项目 README.md。当前没有上传、发布或后端服务。'}</p></form></main>${footer()}`;
+  app.innerHTML = `${header()}<main id="main" class="wrap page-enter"><form class="editor" id="editor"><p class="eyebrow">MAKE IT YOURS</p><h1>从这里，填入真实的你。</h1><p class="editor-intro">${hosted ? '这里是资料试填工具。保存只影响你自己的浏览器，不会更新公开网站。要让所有访客看到更新，请导出内容文件，再通过当前对话更新并重新发布。此页不上传资料。' : '保存后只影响这个浏览器里的本地预览。导出内容文件并替换项目中的 content.json，才能让其他浏览器也看到更新。此页不上传资料。'}</p><div class="editor-grid">${field('name','姓名','留空时显示 Personal Web')}${field('role','身份 / 方向','例如你自己确认的专业方向')}${field('email','联系邮箱','留空时不生成联系链接','email')}</div>${field('headline','首页标题','用换行调整标题节奏','textarea')}${field('bio','Personal Statement / 个人陈述','写自己的表达，空白也可以','textarea')}${careerEditor()}<button class="solid-button" type="submit">${hosted ? '保存到此浏览器并预览' : '保存资料并预览'}</button><h2>作品内容</h2><p class="hint">三个项目是可替换的示例。填入自己的真实作品后，再取消对应的“示例项目”标记。图形仍为内置示意图。</p>${data.projects.map((p,i) => `<fieldset class="project-fields"><legend>${escape(p.title)}</legend><div class="editor-grid">${projectField(p,i,'title','项目名称')}${projectField(p,i,'subtitle','一句话说明')}</div><label>分类<select name="project-${i}-category">${categories.slice(1).map(c=>`<option ${p.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>${['intro','question','decision','reflection'].map((k,j)=>projectField(p,i,k,['项目概览','核心问题','选择与取舍','反思与后续'][j],true)).join('')}<label class="checkbox"><input type="checkbox" name="project-${i}-isExample" ${p.isExample?'checked':''}>示例项目（不代表真实经历）</label></fieldset>`).join('')}<div class="editor-actions"><button class="solid-button" type="submit">${hosted ? '保存到此浏览器并预览' : '保存并预览'}</button><button class="outline-button" type="button" id="export-content">导出 content.json</button><button class="outline-button" type="button" id="file-content">${hosted ? '恢复公开版本' : '使用文件版本'}</button><a class="outline-button" href="${basePath}" data-home>返回首页</a></div><p class="editor-status" id="editor-status" role="status"></p><p class="hint">${hosted ? '这不是网站管理后台。资料不会上传，保存不会发布；请先导出想保留的内容，再恢复公开版本。' : '详细的作品增删与图形替换方式见项目 README.md。当前没有上传、发布或后端服务。'}</p></form></main>${footer()}`;
   const form = document.querySelector('#editor');
   document.querySelector('#file-content').addEventListener('click', () => {
     try { localStorage.removeItem(STORAGE); data=structuredClone(fileData); hasDraft=false; editor(); document.querySelector('#editor-status').textContent=hosted ? '已恢复公开版本。公开内容没有改动。' : '已切换到 content.json 文件版本。文件本身没有改动。'; } catch(e) { document.querySelector('#editor-status').textContent=e.message; }
@@ -81,6 +101,9 @@ function editor() {
     const a = document.createElement('a'); a.href=url; a.download='content.json'; a.click(); URL.revokeObjectURL(url);
     document.querySelector('#editor-status').textContent = hosted ? '已导出试填内容。公开网站尚未更新；可将文件交给当前对话继续发布。' : '已导出。将下载的文件替换项目中的 content.json；本机预览也已保存。';
   });
+}
+function careerEditor() {
+  return '<h2>Career / 职业经历</h2><p class="hint">每段经历独立编辑。工作内容每行一项；保存仍只影响此浏览器，导出后可继续发布。</p>' + data.career.map((c,i)=>`<fieldset class="project-fields"><legend>${escape(c.company)}</legend><div class="editor-grid">${['company','english','role','team','period','location'].map((k,j)=>`<label>${['公司名称','公司英文名','职位','团队','起止时间','地点'][j]}<input name="career-${i}-${k}" value="${escape(c[k])}" required></label>`).join('')}</div><label>经历摘要<textarea name="career-${i}-summary" required>${escape(c.summary)}</textarea></label><label>工作内容（每行一项）<textarea name="career-${i}-highlights" required>${escape(c.highlights.join('\n'))}</textarea></label><label>方向标签（用逗号分隔）<input name="career-${i}-tags" value="${escape(c.tags.join(', '))}"></label></fieldset>`).join('');
 }
 function field(key,label,placeholder,type='text') {
   const value=escape(data.profile[key]);
@@ -95,6 +118,11 @@ function saveForm(form) {
     if (!form.reportValidity()) return;
     const fields=new FormData(form), next=structuredClone(data);
     Object.keys(next.profile).forEach(k => { if(fields.has(k)) next.profile[k]=String(fields.get(k)).trim(); });
+    next.career.forEach((c,i)=>{
+      ['company','english','role','team','period','location','summary'].forEach(k=>c[k]=String(fields.get(`career-${i}-${k}`) || '').trim());
+      c.highlights=String(fields.get(`career-${i}-highlights`) || '').split('\n').map(x=>x.trim()).filter(Boolean);
+      c.tags=String(fields.get(`career-${i}-tags`) || '').split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+    });
     next.projects.forEach((p,i) => {
       ['title','subtitle','category','intro','question','decision','reflection'].forEach(k=>p[k]=String(fields.get(`project-${i}-${k}`)).trim());
       p.isExample=fields.has(`project-${i}-isExample`);
